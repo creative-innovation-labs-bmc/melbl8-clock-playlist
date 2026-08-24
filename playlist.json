@@ -87,6 +87,13 @@
       "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock11-Daylight-PT-Serif-Open-Sans/centre.html",
       "duration": 80,
       "enabled": true
+    },
+    {
+      "id": "clock-12-daylight-flow",
+      "name": "Clock 12 · Daylight Flow",
+      "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock11-Daylight-PT-Serif-Open-Sans/",
+      "duration": 80,
+      "enabled": true
     }
   ]
 }
