@@ -8,14 +8,14 @@
       "id": "clock-01-particle-clock",
       "name": "Clock 01 · Particle Clock",
       "url": "https://creative-innovation-labs-bmc.github.io/melbl8-clock01-shield-PT-Serif-Open-Sans/",
-      "duration": 60,
+      "duration": 80,
       "enabled": true
     },
     {
       "id": "clock-02-particle-clock",
       "name": "Clock 02 · Particle Clock",
       "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-clock02-shield-PT-Serif-Open-Sans/screen-8f2c6d71/",
-      "duration": 60,
+      "duration": 80,
       "enabled": true
     },
     {
@@ -78,7 +78,7 @@
       "id": "clock-10-negative-space-field",
       "name": "Clock 10 · Negative-Space Field",
       "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock10-Seconds-Field-PT-Serif-Open-Sans/",
-      "duration": 80,
+      "duration": 40,
       "enabled": true
     },
     {
