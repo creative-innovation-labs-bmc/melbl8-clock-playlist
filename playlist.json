@@ -2,7 +2,7 @@
   "version": 1,
   "defaultDuration": 60,
   "transitionMs": 350,
-  "preloadSeconds": 4,
+  "preloadSeconds": 0,
   "clocks": [
     {
       "id": "clock-01-particle-clock",
