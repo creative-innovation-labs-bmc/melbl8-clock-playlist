@@ -4,6 +4,8 @@
   const Core = window.ClockPlaylistCore;
   const CONFIG_URL = 'playlist.json';
   const CONFIG_REFRESH_MS = 5 * 60 * 1000;
+  const LOAD_TIMEOUT_MS = 15000;
+  const RETRY_DELAY_MS = 900;
   const FALLBACKS = Object.freeze({ defaultDuration: 60, transitionMs: 350, preloadSeconds: 4, clocks: [] });
 
   const elements = {
@@ -12,6 +14,8 @@
     statusTitle: document.getElementById('status-title'),
     statusDetail: document.getElementById('status-detail')
   };
+
+  const frameLoadIds = new WeakMap();
 
   let config = null;
   let configSignature = '';
@@ -24,6 +28,7 @@
   let tickTimer = 0;
   let refreshTimer = 0;
   let transitionToken = 0;
+  let transitionInProgress = false;
 
   initialise();
 
@@ -70,6 +75,7 @@
     lastPlayedId = null;
     preloaded = null;
     deadline = 0;
+    transitionInProgress = false;
     transitionToken += 1;
     elements.frames.forEach(clearFrame);
     hideStatus();
@@ -78,6 +84,8 @@
   }
 
   function playNext() {
+    if (transitionInProgress) return;
+
     const candidates = config.clocks.filter((clock) => clock.enabled);
     if (!candidates.length) {
       showStatus('No clocks enabled', 'The published playlist contains no enabled clocks.');
@@ -95,10 +103,15 @@
   }
 
   function transitionTo(clock) {
+    if (transitionInProgress) return;
+    transitionInProgress = true;
+
     const token = ++transitionToken;
-    const targetIndex = preloaded && preloaded.clock.id === clock.id ? preloaded.frameIndex : 1 - activeFrameIndex;
+    const matchingPreload = preloaded && preloaded.clock.id === clock.id ? preloaded : null;
+    const targetIndex = matchingPreload ? matchingPreload.frameIndex : 1 - activeFrameIndex;
     const frame = elements.frames[targetIndex];
-    const usePreloaded = Boolean(preloaded && preloaded.clock.id === clock.id && preloaded.ready);
+    const usePreloaded = Boolean(matchingPreload && matchingPreload.ready);
+    const preloadPromise = matchingPreload ? matchingPreload.promise : null;
     preloaded = null;
 
     const activate = function () {
@@ -115,7 +128,23 @@
       currentClock = clock;
       lastPlayedId = clock.id;
       deadline = Date.now() + clock.duration * 1000;
+      transitionInProgress = false;
       hideStatus();
+    };
+
+    const fail = function (error) {
+      console.warn('Clock failed to load.', clock.url, error);
+      if (token !== transitionToken) return;
+
+      clearFrame(frame);
+      if (!currentClock) showStatus('Skipping unavailable clock', clock.name);
+      else hideStatus();
+
+      window.setTimeout(() => {
+        if (token !== transitionToken) return;
+        transitionInProgress = false;
+        playNext();
+      }, RETRY_DELAY_MS);
     };
 
     if (usePreloaded) {
@@ -123,19 +152,22 @@
       return;
     }
 
-    showStatus('Loading clock', clock.name);
-    loadFrame(frame, clock, token).then(activate).catch((error) => {
-      console.warn('Clock failed to load.', clock.url, error);
-      if (token !== transitionToken) return;
-      showStatus('Skipping unavailable clock', clock.name);
-      window.setTimeout(playNext, 900);
-    });
+    // Once the installation is running, keep the current clock cleanly on screen
+    // while the next frame finishes loading. Only show the loading card on startup.
+    if (!currentClock) showStatus('Loading clock', clock.name);
+    else hideStatus();
+
+    const readyPromise = preloadPromise || loadFrame(frame, clock);
+    readyPromise.then(activate).catch(fail);
   }
 
-  function loadFrame(frame, clock, token) {
+  function loadFrame(frame, clock) {
+    const loadId = (frameLoadIds.get(frame) || 0) + 1;
+    frameLoadIds.set(frame, loadId);
+
     return new Promise((resolve, reject) => {
       let settled = false;
-      const timeout = window.setTimeout(() => finish(false), 15000);
+      const timeout = window.setTimeout(() => finish(false), LOAD_TIMEOUT_MS);
 
       function finish(ok) {
         if (settled) return;
@@ -143,7 +175,8 @@
         window.clearTimeout(timeout);
         frame.removeEventListener('load', onLoad);
         frame.removeEventListener('error', onError);
-        if (token !== transitionToken && !frame.classList.contains('is-loading')) {
+
+        if (frameLoadIds.get(frame) !== loadId) {
           reject(new Error('Superseded.'));
           return;
         }
@@ -165,12 +198,14 @@
   }
 
   function clearFrame(frame) {
+    frameLoadIds.set(frame, (frameLoadIds.get(frame) || 0) + 1);
     frame.classList.remove('is-active', 'is-loading');
     frame.removeAttribute('src');
   }
 
   function tick() {
-    if (!currentClock) return;
+    if (!currentClock || transitionInProgress) return;
+
     const remaining = Math.max(0, deadline - Date.now());
     if (!preloaded && queue.length && remaining <= config.preloadSeconds * 1000 && config.preloadSeconds > 0) preloadNext();
     if (remaining <= 0) playNext();
@@ -180,14 +215,18 @@
     const nextId = queue[0];
     const clock = config.clocks.find((item) => item.enabled && item.id === nextId);
     if (!clock) return;
+
     const frameIndex = 1 - activeFrameIndex;
     const frame = elements.frames[frameIndex];
-    const token = transitionToken;
-    preloaded = { clock, frameIndex, ready: false };
-    loadFrame(frame, clock, token).then(() => {
-      if (preloaded && preloaded.clock.id === clock.id) preloaded.ready = true;
+    const entry = { clock, frameIndex, ready: false, promise: null };
+    const promise = loadFrame(frame, clock);
+    entry.promise = promise;
+    preloaded = entry;
+
+    promise.then(() => {
+      if (preloaded === entry) preloaded.ready = true;
     }).catch(() => {
-      if (preloaded && preloaded.clock.id === clock.id) preloaded = null;
+      if (preloaded === entry) preloaded = null;
     });
   }
 
