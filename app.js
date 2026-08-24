@@ -6,7 +6,7 @@
   const CONFIG_REFRESH_MS = 5 * 60 * 1000;
   const LOAD_TIMEOUT_MS = 15000;
   const RETRY_DELAY_MS = 900;
-  const FALLBACKS = Object.freeze({ defaultDuration: 60, transitionMs: 350, preloadSeconds: 4, clocks: [] });
+  const FALLBACKS = Object.freeze({ defaultDuration: 60, transitionMs: 350, preloadSeconds: 0, clocks: [] });
 
   const elements = {
     frames: [document.getElementById('frame-a'), document.getElementById('frame-b')],
@@ -16,6 +16,7 @@
   };
 
   const frameLoadIds = new WeakMap();
+  const frameLoadCancels = new WeakMap();
 
   let config = null;
   let configSignature = '';
@@ -24,6 +25,7 @@
   let lastPlayedId = null;
   let activeFrameIndex = 0;
   let preloaded = null;
+  let preloadAttemptedId = null;
   let deadline = 0;
   let tickTimer = 0;
   let refreshTimer = 0;
@@ -74,6 +76,7 @@
     currentClock = null;
     lastPlayedId = null;
     preloaded = null;
+    preloadAttemptedId = null;
     deadline = 0;
     transitionInProgress = false;
     transitionToken += 1;
@@ -127,6 +130,7 @@
 
       currentClock = clock;
       lastPlayedId = clock.id;
+      preloadAttemptedId = null;
       deadline = Date.now() + clock.duration * 1000;
       transitionInProgress = false;
       hideStatus();
@@ -142,6 +146,7 @@
 
       window.setTimeout(() => {
         if (token !== transitionToken) return;
+        preloadAttemptedId = null;
         transitionInProgress = false;
         playNext();
       }, RETRY_DELAY_MS);
@@ -161,44 +166,64 @@
     readyPromise.then(activate).catch(fail);
   }
 
+  function cancelPendingFrameLoad(frame) {
+    const cancel = frameLoadCancels.get(frame);
+    if (!cancel) return;
+    frameLoadCancels.delete(frame);
+    cancel();
+  }
+
   function loadFrame(frame, clock) {
+    cancelPendingFrameLoad(frame);
+
     const loadId = (frameLoadIds.get(frame) || 0) + 1;
     frameLoadIds.set(frame, loadId);
 
     return new Promise((resolve, reject) => {
       let settled = false;
-      const timeout = window.setTimeout(() => finish(false), LOAD_TIMEOUT_MS);
+      let timeout = 0;
 
-      function finish(ok) {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timeout);
+      function cleanup() {
+        if (timeout) window.clearTimeout(timeout);
         frame.removeEventListener('load', onLoad);
         frame.removeEventListener('error', onError);
+        if (frameLoadCancels.get(frame) === cancel) frameLoadCancels.delete(frame);
+      }
+
+      function finish(ok, reason) {
+        if (settled) return;
+        settled = true;
+        cleanup();
 
         if (frameLoadIds.get(frame) !== loadId) {
           reject(new Error('Superseded.'));
           return;
         }
         if (ok) resolve();
-        else reject(new Error('Load timeout or frame error.'));
+        else reject(new Error(reason || 'Load timeout or frame error.'));
       }
+
+      function cancel() { finish(false, 'Cancelled.'); }
       function onLoad() { finish(true); }
       function onError() { finish(false); }
 
+      frameLoadCancels.set(frame, cancel);
       frame.addEventListener('load', onLoad, { once: true });
       frame.addEventListener('error', onError, { once: true });
       frame.classList.add('is-loading');
+      timeout = window.setTimeout(() => finish(false), LOAD_TIMEOUT_MS);
+
       try {
         frame.src = Core.normaliseUrl(clock.url);
       } catch (error) {
-        finish(false);
+        finish(false, error.message);
       }
     });
   }
 
   function clearFrame(frame) {
     frameLoadIds.set(frame, (frameLoadIds.get(frame) || 0) + 1);
+    cancelPendingFrameLoad(frame);
     frame.classList.remove('is-active', 'is-loading');
     frame.removeAttribute('src');
   }
@@ -214,8 +239,9 @@
   function preloadNext() {
     const nextId = queue[0];
     const clock = config.clocks.find((item) => item.enabled && item.id === nextId);
-    if (!clock) return;
+    if (!clock || preloadAttemptedId === nextId) return;
 
+    preloadAttemptedId = nextId;
     const frameIndex = 1 - activeFrameIndex;
     const frame = elements.frames[frameIndex];
     const entry = { clock, frameIndex, ready: false, promise: null };
