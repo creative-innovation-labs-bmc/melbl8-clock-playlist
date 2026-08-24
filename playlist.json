@@ -23,7 +23,7 @@
       "name": "Clock 03 · Split-Flap Clock",
       "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock03-Split-flap-Open-Sans/",
       "duration": 40,
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "clock-04-typewriter-clock",
