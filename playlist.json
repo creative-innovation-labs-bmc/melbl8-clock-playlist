@@ -50,7 +50,7 @@
       "id": "clock-06-office-triptych-weather",
       "name": "Clock 06 · Office Triptych + Weather",
       "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock06-Office-Triptych-Weather/",
-      "duration": 60,
+      "duration": 80,
       "enabled": true
     },
     {
@@ -64,7 +64,7 @@
       "id": "clock-08-mechanical",
       "name": "Clock 08 · Mechanical",
       "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock08-Mechanical/",
-      "duration": 60,
+      "duration": 80,
       "enabled": true
     },
     {
@@ -78,14 +78,14 @@
       "id": "clock-10-negative-space-field",
       "name": "Clock 10 · Negative-Space Field",
       "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock10-Seconds-Field-PT-Serif-Open-Sans/",
-      "duration": 60,
+      "duration": 80,
       "enabled": true
     },
     {
       "id": "clock-11-centred-panel",
       "name": "Clock 11 · Centred Panel",
       "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock11-Daylight-PT-Serif-Open-Sans/centre.html",
-      "duration": 60,
+      "duration": 80,
       "enabled": true
     }
   ]
