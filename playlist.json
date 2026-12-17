@@ -94,6 +94,41 @@
       "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock11-Daylight-PT-Serif-Open-Sans/",
       "duration": 80,
       "enabled": true
+    },
+    {
+      "id": "clock-13-rotating-dials",
+      "name": "Clock 13 · Rotating Dials",
+      "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock13-Rotating-Dials-Open-Sans/screen-efe7b6cce8583f385235/",
+      "duration": 60,
+      "enabled": true
+    },
+    {
+      "id": "clock-14-registration-marks",
+      "name": "Clock 14 · Registration Marks",
+      "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock14-Registration-Marks-Display/display-77acbcdba31d9b7469cc5fdb/",
+      "duration": 60,
+      "enabled": true
+    },
+    {
+      "id": "clock-15-elastic-baseline",
+      "name": "Clock 15 · Elastic Baseline",
+      "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock15-Elastic-Baseline-PT-Serif/",
+      "duration": 60,
+      "enabled": true
+    },
+    {
+      "id": "clock-16-orbit-tunnel",
+      "name": "Clock 16 · Orbit Tunnel (5 rings)",
+      "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock16-Orbit-Tunnel-Display/screen-42cc1608089b1abd5b21/5-walls/",
+      "duration": 80,
+      "enabled": true
+    },
+    {
+      "id": "clock-17-layered-ribbons",
+      "name": "Clock 17 · Layered Ribbons (PT Serif)",
+      "url": "https://creative-innovation-labs-bmc.github.io/Melbl8-Clock17-Layered-Ribbons-Display/c8eac09b5d22e23c583298c224bb0fa6/",
+      "duration": 80,
+      "enabled": true
     }
   ]
 }
